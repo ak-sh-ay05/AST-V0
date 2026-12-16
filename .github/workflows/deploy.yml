@@ -1,0 +1,42 @@
+# Deploys the AST V0 Apps Script project whenever code is pushed to main.
+# Needs one repository secret: CLASPRC_JSON (the contents of ~/.clasprc.json after "clasp login").
+name: Deploy to Google Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      DEPLOYMENT_ID: AKfycbyKyAa64PU089ksqwWjeSlWO4niJJbFjXhbMZo-ZIrcz-PdcCF47IBbAWtb5jbjH7Xyhw
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install clasp
+        run: npm install -g @google/clasp@3
+
+      - name: Push code and update the live web app
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::warning::CLASPRC_JSON secret is not set, so nothing was deployed. Add it under Settings > Secrets and variables > Actions."
+            exit 0
+          fi
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          clasp push --force
+          clasp update-deployment "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}: ${{ github.event.head_commit.message || 'manual run' }}"
+          rm -f "$HOME/.clasprc.json"
