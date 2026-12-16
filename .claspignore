@@ -1,0 +1,6 @@
+# Only upload the Apps Script project files
+**/**
+!appsscript.json
+!*.gs
+!*.html
+docs/**
