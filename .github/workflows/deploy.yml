@@ -20,6 +20,7 @@ jobs:
     env:
       CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
       DEPLOYMENT_ID: AKfycbyKyAa64PU089ksqwWjeSlWO4niJJbFjXhbMZo-ZIrcz-PdcCF47IBbAWtb5jbjH7Xyhw
+      COMMIT_MSG: ${{ github.event.head_commit.message || 'manual run' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,5 +39,5 @@ jobs:
           fi
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           clasp push --force
-          clasp update-deployment "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}: ${{ github.event.head_commit.message || 'manual run' }}"
+          clasp update-deployment "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}: $(printf '%s' "$COMMIT_MSG" | head -n1 | cut -c1-80)"
           rm -f "$HOME/.clasprc.json"
